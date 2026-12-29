@@ -17,6 +17,7 @@ Logs, walks and runs (including routes) stay in the browser storage on the phone
 ## What's in it
 
 - **Home:** a feed of the day's session and any walks or runs, this week's activity strip, and the day's stats.
+- **Training plan (from 29 Dec 2026):** a fixed week of push, pull, walk, legs, upper body, long walk and rest that builds up and has a lighter week every fourth week, with each day's meals to log in one tap. The plan is in [src/training.ts](src/training.ts).
 - **Record:** track a walk or run with GPS (time, distance, average and current pace, route), pause and finish, or add one by hand for a treadmill. Keep the app open on screen while recording; iPhone stops GPS for web apps when the screen locks.
 - **Log:** morning weight, steps, water, meals (with kcal ranges for estimates), and workout done.
 - **Workout:** the day's exercises as a checklist, with a rest timer.

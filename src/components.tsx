@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { addDays, shortDate, weekdayName, daysBetween } from './dates';
 import { CUT_DAYS, FLAGS, PLAN_START, WEIGH_IN } from './plan';
 import type { DayPlan } from './rules';
+import { inTraining, trainingWeek } from './training';
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
@@ -16,6 +17,7 @@ export interface DateNav {
 
 function dayCaption(date: string) {
   if (date <= WEIGH_IN) return `Day ${daysBetween(PLAN_START, date) + 1} of ${CUT_DAYS}`;
+  if (inTraining(date)) return `Training week ${trainingWeek(date) + 1}`;
   return 'After the cut';
 }
 

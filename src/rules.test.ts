@@ -35,7 +35,7 @@ describe('nutrition targets', () => {
     ['2026-11-11', 1400, 160, 80, 50],
     ['2026-11-12', 1400, 160, 80, 50],
     ['2026-11-14', 1700, 170, 140, 50],
-    ['2027-01-20', 1700, 170, 140, 50],
+    ['2026-12-20', 1700, 170, 140, 50],
   ])('%s', (date, kcal, protein, carbs, fat) => {
     expect(targetsFor(date)).toEqual({ kcal, protein, carbs, fat });
   });

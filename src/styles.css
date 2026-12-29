@@ -2273,3 +2273,23 @@ h1 {
   width: 18px;
   height: 18px;
 }
+
+/* Planned meals */
+
+.plan-meal {
+  align-items: center;
+}
+
+.plan-meal-food {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.plan-meal .meal-macros {
+  margin-top: 2px;
+}
+
+.plan-meal .chip {
+  min-width: 76px;
+}

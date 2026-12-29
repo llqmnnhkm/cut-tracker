@@ -17,6 +17,7 @@ import { SettingsView } from './views/SettingsView';
 import { RecordView } from './views/RecordView';
 import { EmomRunner } from './EmomPanel';
 import { useEmom } from './emom';
+import { inTraining, trainingWeek } from './training';
 import { movingSeconds, useRecording, type Recording } from './recorder';
 import { ACTIVITY_NAMES, clock, km } from './activity';
 
@@ -111,7 +112,7 @@ const clampedToday = () => {
 };
 
 const dayPill = (today: string) =>
-  today <= WEIGH_IN ? `Day ${daysBetween(PLAN_START, today) + 1}/${CUT_DAYS}` : 'After cut';
+  today <= WEIGH_IN ? `Day ${daysBetween(PLAN_START, today) + 1}/${CUT_DAYS}` : inTraining(today) ? `Week ${trainingWeek(today) + 1}` : 'After cut';
 
 export function App() {
   const store = useStore();
@@ -122,6 +123,7 @@ export function App() {
   const [today, setToday] = useState(clampedToday);
   const [date, setDate] = useState(today);
   const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [restLength, setRestLength] = useState(store.settings.restSeconds);
   const [run, setRun] = useState<ExerciseRun | null>(null);
   const [, redraw] = useState(0);
   const followToday = useRef(true);
@@ -155,6 +157,7 @@ export function App() {
 
   const startRest = (seconds = store.settings.restSeconds) => {
     unlockSound();
+    setRestLength(seconds);
     setRestEnd(Date.now() + seconds * 1000);
   };
 
@@ -176,7 +179,7 @@ export function App() {
     const result = setCheck(run.date, item, n, true);
     if (result === 'rest' && item.timer?.once) {
       setRun(null);
-      startRest();
+      startRest(item.restSeconds);
     }
   };
 
@@ -228,7 +231,7 @@ export function App() {
               store={store}
               {...nav}
               running={run?.date === date ? run.itemId : null}
-              onSetDone={() => startRest()}
+              onSetDone={startRest}
               onSessionOver={() => setRestEnd(null)}
               onStartTimer={startExercise}
             />
@@ -253,7 +256,7 @@ export function App() {
         <RestTimer
           key={restEnd}
           end={restEnd}
-          seconds={store.settings.restSeconds}
+          seconds={restLength}
           onRestart={startRest}
           onClose={() => setRestEnd(null)}
         />

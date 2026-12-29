@@ -4,7 +4,8 @@ import { beep, holdScreen } from './sound';
 
 export { unlockSound } from './sound';
 
-const CHOICES = [60, 75, 90];
+const CHOICES = [60, 90, 120];
+const LONG_CHOICES = [90, 120, 180];
 
 interface Props {
   end: number;
@@ -47,7 +48,7 @@ export function RestTimer({ end, seconds, onRestart, onClose }: Props) {
         </span>
       </div>
       <div class="timer-actions">
-        {CHOICES.map((s) => (
+        {(seconds >= 120 ? LONG_CHOICES : CHOICES).map((s) => (
           <button key={s} type="button" class={s === seconds ? 'chip chip-on' : 'chip'} onClick={() => choose(s)}>
             {s}
           </button>

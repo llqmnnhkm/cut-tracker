@@ -11,7 +11,7 @@ export interface Macros {
   fat: number;
 }
 
-export type PhaseId = 'base' | 'lowCarb' | 'lowFibre' | 'after';
+export type PhaseId = 'base' | 'lowCarb' | 'lowFibre' | 'after' | 'training';
 
 export interface Phase {
   id: PhaseId;
@@ -46,15 +46,22 @@ export const PHASES: Record<PhaseId, Phase> = {
   after: {
     id: 'after',
     label: 'After the cut',
-    dates: 'From 14 Nov',
+    dates: '14 Nov–28 Dec',
     targets: { kcal: 1700, protein: 170, carbs: 140, fat: 50 },
     focus: 'Normal fibre and salt.',
+  },
+  training: {
+    id: 'training',
+    label: 'Training plan',
+    dates: 'From 29 Dec',
+    targets: { kcal: 1750, protein: 155, carbs: 148, fat: 55 },
+    focus: 'Chicken, rice once a day at lunch, salad, eggs and fruit.',
   },
 };
 
 export const WEIGH_IN_FOCUS = 'Weigh in first, then eat before any training.';
 
-export type SessionId = 'A' | 'B' | 'C' | 'B-light' | 'intervals' | 'cardio' | 'rest' | 'steps' | 'weigh-in';
+export type SessionId = 'A' | 'B' | 'C' | 'B-light' | 'intervals' | 'cardio' | 'rest' | 'steps' | 'weigh-in' | 'push' | 'pull' | 'walk' | 'legs' | 'upper' | 'long-walk';
 
 export const SESSION_NAMES: Record<SessionId, string> = {
   A: 'Workout A + finisher',
@@ -66,6 +73,12 @@ export const SESSION_NAMES: Record<SessionId, string> = {
   rest: 'Full rest',
   steps: 'Steps only',
   'weigh-in': 'Morning weigh-in',
+  push: 'Push',
+  pull: 'Pull',
+  walk: 'Brisk walk',
+  legs: 'Legs',
+  upper: 'Upper body',
+  'long-walk': 'Long walk',
 };
 
 export const CUT_SCHEDULE: Record<string, { session: SessionId; steps: number | null }> = {

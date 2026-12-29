@@ -2,6 +2,7 @@
 
 import { FINISHER_NOTE, INTERVALS_NOTE, PROGRESSION_NOTE, SESSION_NAMES, STRENGTH_NOTE, WORKOUTS } from './plan';
 import type { DayPlan } from './rules';
+import { movesFor, walkMinutes, type StrengthId } from './training';
 
 export interface Phase {
   label: string;
@@ -24,6 +25,7 @@ export interface CheckItem {
   boxes: number;
   easier?: string;
   rest?: boolean; // ticking a box starts the rest timer
+  restSeconds?: number; // instead of the usual rest length
   timer?: TimerSpec;
 }
 
@@ -84,7 +86,50 @@ export function sessionLabel(day: DayPlan): string {
   return SESSION_NAMES[day.session];
 }
 
+function strengthDay(session: StrengthId, day: DayPlan): Checklist {
+  return {
+    groups: [
+      {
+        title: SESSION_NAMES[session],
+        note: `${day.light ? 'Lighter today: half the sets. ' : ''}Rest 2 min between sets, 3 min for pull ups. Stop each set with 1 or 2 good reps left.`,
+        items: [
+          warmUp,
+          ...movesFor(session, day.week ?? 0, day.light).map((m) => ({
+            id: m.id,
+            name: m.name,
+            detail: `${m.sets} × ${m.reps}`,
+            boxes: m.sets,
+            easier: m.easier,
+            rest: true,
+            restSeconds: m.rest,
+            timer: SET_TIMERS[m.id],
+          })),
+        ],
+      },
+    ],
+    finisherSkipped: false,
+  };
+}
+
+function walkDay(session: 'walk' | 'long-walk', day: DayPlan): Checklist {
+  const min = walkMinutes(session, day.week ?? 0);
+  const name = SESSION_NAMES[session];
+  return {
+    groups: [
+      {
+        title: name,
+        note: `${session === 'long-walk' ? 'Or an easy walk and run mix. ' : ''}Counts towards steps. Use the Record tab to save the route.`,
+        items: [{ id: session, name, detail: `${min} min`, boxes: 1, timer: minutes(name, min) }],
+      },
+    ],
+    finisherSkipped: false,
+  };
+}
+
 export function buildChecklist(day: DayPlan): Checklist {
+  if (day.pain && (day.session === 'legs' || day.session === 'long-walk' || day.session === 'walk')) {
+    return { groups: [], message: 'Rest your legs today. Skip this session.', finisherSkipped: false };
+  }
   switch (day.session) {
     case 'A':
     case 'B':
@@ -111,6 +156,14 @@ export function buildChecklist(day: DayPlan): Checklist {
         footnote: PROGRESSION_NOTE,
       };
     }
+    case 'push':
+    case 'pull':
+    case 'legs':
+    case 'upper':
+      return strengthDay(day.session, day);
+    case 'walk':
+    case 'long-walk':
+      return walkDay(day.session, day);
     case 'B-light':
       return {
         groups: [

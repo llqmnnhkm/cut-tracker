@@ -15,6 +15,7 @@ import {
   type PhaseId,
   type SessionId,
 } from './plan';
+import { EASY_STEPS, WEEKLY_STEPS, inTraining, isLightWeek, mealTargets, trainingWeek, weekSession } from './training';
 import type { Checkpoint, DayLog, Meal, Store } from './store';
 
 export function parseAmount(raw: string): number | undefined {
@@ -25,15 +26,17 @@ export function parseAmount(raw: string): number | undefined {
 
 export function phaseFor(date: string): PhaseId | null {
   if (date === WEIGH_IN) return null;
+  if (inTraining(date)) return 'training';
   if (date > WEIGH_IN) return 'after';
   if (date >= '2026-11-11') return 'lowFibre';
   if (date >= '2026-11-09') return 'lowCarb';
   return 'base';
 }
 
-export function targetsFor(date: string, overrides: Partial<Record<PhaseId, Macros>> = {}): Macros | null {
+export function targetsFor(date: string, overrides: Partial<Record<PhaseId, Macros>> = {}, restDay = 0): Macros | null {
   const id = phaseFor(date);
   if (!id) return null;
+  if (id === 'training' && !overrides.training) return mealTargets(weekSession(date, restDay));
   return overrides[id] ?? PHASES[id].targets;
 }
 
@@ -41,6 +44,7 @@ export function targetsFor(date: string, overrides: Partial<Record<PhaseId, Macr
 export function sessionFor(date: string, restDay: number): SessionId {
   const planned = CUT_SCHEDULE[date];
   if (planned) return planned.session;
+  if (inTraining(date)) return weekSession(date, restDay);
   if (weekdayIndex(date) === restDay) return 'rest';
   let trainingDays = 0;
   for (let d = addDays(WEIGH_IN, 1); d < date; d = addDays(d, 1)) {
@@ -53,6 +57,8 @@ export const hasFinisher = (session: SessionId) => session === 'A' || session ==
 
 export interface DayPlan {
   session: SessionId;
+  week: number | null; // week of the training plan
+  light: boolean; // half the sets
   steps: number | null;
   plannedSteps: number | null;
   skipFinisher: boolean;
@@ -67,7 +73,8 @@ export interface DayPlan {
 // Safety adjustments only ever lower the load for the day.
 export function dayPlan(store: Store, date: string): DayPlan {
   const session = sessionFor(date, store.settings.restDay);
-  const plannedSteps = CUT_SCHEDULE[date]?.steps ?? null;
+  const week = inTraining(date) ? trainingWeek(date) : null;
+  const plannedSteps = CUT_SCHEDULE[date]?.steps ?? (week !== null ? WEEKLY_STEPS : null);
   const flags = store.days[date]?.flags ?? {};
   const pain = !!flags.pain;
   const fatigueToday = !!flags.fatigue;
@@ -76,11 +83,13 @@ export function dayPlan(store: Store, date: string): DayPlan {
   let steps = plannedSteps;
   if (steps !== null) {
     if (fatigueAdjusted) steps = Math.min(steps, 15000);
-    if (pain) steps = Math.min(steps, 12000);
+    if (pain) steps = Math.min(steps, week !== null ? EASY_STEPS : 12000);
   }
 
   return {
     session,
+    week,
+    light: week !== null && (isLightWeek(week) || fatigueAdjusted),
     steps,
     plannedSteps,
     skipFinisher: pain || fatigueAdjusted,

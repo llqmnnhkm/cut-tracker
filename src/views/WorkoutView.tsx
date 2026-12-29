@@ -11,7 +11,7 @@ import { useEmom } from '../emom';
 
 interface Props extends DateNav {
   store: Store;
-  onSetDone: () => void;
+  onSetDone: (restSeconds?: number) => void;
   onSessionOver: () => void;
   onStartTimer: (itemId: string) => void;
   running: string | null;
@@ -29,7 +29,7 @@ export function WorkoutView({ store, date, today, setDate, onSetDone, onSessionO
   const toggle = (item: CheckItem, n: number, on: boolean) => {
     const result = setCheck(date, item, n, on);
     if (result === 'finished') onSessionOver();
-    else if (result === 'rest') onSetDone();
+    else if (result === 'rest') onSetDone(item.restSeconds);
   };
 
   const timerButton = (item: CheckItem) => {

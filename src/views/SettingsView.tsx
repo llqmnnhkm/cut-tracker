@@ -110,9 +110,9 @@ export function SettingsView({ store }: { store: Store }) {
       </section>
 
       <section class="panel">
-        <h3>Rest day after the cut</h3>
+        <h3>Rest day</h3>
         <label class="field">
-          <span class="muted-text">From 14 Nov the sessions repeat, with this day off.</span>
+          <span class="muted-text">The training week runs from this day off: Push, Pull, Walk, Legs, Upper body, Long walk.</span>
           <span class="inp inp-select">
             <select
               value={settings.restDay}

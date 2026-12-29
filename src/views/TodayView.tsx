@@ -24,6 +24,8 @@ import {
 import { checkpointsFor, dayPlan, goalFor, isAboveDecisionLimit, nextCheckpoint, phaseFor, showRebound, targetsFor, totals } from '../rules';
 import { updateDay, type Store } from '../store';
 import { sessionLabel } from '../workout';
+import { MealPlan } from '../MealPlan';
+import { FATIGUE_ADVICE, PAIN_ADVICE, TRAINING_WATER_NOTE, inTraining } from '../training';
 
 const COINS: Record<SessionId, string> = {
   A: 'A',
@@ -35,6 +37,12 @@ const COINS: Record<SessionId, string> = {
   rest: 'R',
   steps: 'S',
   'weigh-in': 'KG',
+  push: 'PS',
+  pull: 'PL',
+  walk: 'W',
+  legs: 'L',
+  upper: 'U',
+  'long-walk': 'LW',
 };
 
 export function SessionCoin({ session, done }: { session: SessionId; done?: boolean }) {
@@ -79,6 +87,7 @@ export const waterNote = (date: string) => {
   if (date < '2026-11-12') return WATER_TARGET_NOTE;
   if (date === '2026-11-12') return WATER_THIRST_NOTE;
   if (date === WEIGH_IN) return WATER_WEIGH_IN_NOTE;
+  if (inTraining(date)) return TRAINING_WATER_NOTE;
   return null;
 };
 
@@ -86,14 +95,23 @@ export function TodayView({ store, date, today, setDate }: DateNav & { store: St
   const log = store.days[date];
   const day = dayPlan(store, date);
   const sum = totals(log);
-  const targets = targetsFor(date, store.settings.targets);
+  const targets = targetsFor(date, store.settings.targets, store.settings.restDay);
   const phase = phaseFor(date);
   const water = log?.waterMl ?? 0;
-  const hasWaterTarget = date <= '2026-11-12';
+  const training = inTraining(date);
+  const hasWaterTarget = date <= '2026-11-12' || training;
+  const waterGoal = training ? 2500 : 3000;
   const steps = log?.steps ?? 0;
   const hasRange = sum.kcalLow !== sum.kcalHigh;
   const checkpointToday = checkpointsFor(store).find((c) => c.date === date);
   const next = nextCheckpoint(store, date);
+
+  const adviceFor = (id: FlagId, advice: string) => {
+    if (training && id === 'pain') return PAIN_ADVICE;
+    if (training && id === 'fatigue') return day.fatigueAdjusted ? 'Second day in a row: half the sets today. Eat an extra cup of rice.' : FATIGUE_ADVICE;
+    if (id === 'fatigue' && day.fatigueAdjusted) return 'Second day in a row: 15,000 steps and no finisher today.';
+    return advice;
+  };
 
   const setFlag = (id: FlagId, on: boolean) =>
     updateDay(date, (d) => ({ ...d, flags: { ...d.flags, [id]: on } }));
@@ -119,6 +137,8 @@ export function TodayView({ store, date, today, setDate }: DateNav & { store: St
       {(log?.activities ?? []).map((a) => (
         <ActivityCard key={a.id} date={date} activity={a} onRemove={() => confirm('Delete this activity?') && removeActivity(date, a.id)} />
       ))}
+
+      <MealPlan store={store} date={date} />
 
       <WeekStrip store={store} date={date} setDate={setDate} minDate={PLAN_START} />
 
@@ -164,11 +184,11 @@ export function TodayView({ store, date, today, setDate }: DateNav & { store: St
             label="Water"
             value={litres(water)}
             unit="L"
-            of={hasWaterTarget ? 'of 3–4 L' : undefined}
-            ratio={hasWaterTarget ? water / 3000 : undefined}
-            done={hasWaterTarget && water >= 3000}
+            of={hasWaterTarget ? (training ? 'of 2.5 to 3 L' : 'of 3–4 L') : undefined}
+            ratio={hasWaterTarget ? water / waterGoal : undefined}
+            done={hasWaterTarget && water >= waterGoal}
           >
-            {date >= '2026-11-12' && waterNote(date)}
+            {date >= '2026-11-12' && !training && waterNote(date)}
           </Stat>
           <Stat index={6} label="Weight" value={log?.weight !== undefined ? `${log.weight}` : '–'} unit={log?.weight !== undefined ? 'kg' : undefined}>
             {checkpointToday
@@ -198,7 +218,7 @@ export function TodayView({ store, date, today, setDate }: DateNav & { store: St
             return (
               <li key={f.id}>
                 <CheckRow checked={on} label={f.label} onChange={(c) => setFlag(f.id, c)} />
-                {on && <p class="flag-advice">{f.id === 'fatigue' && day.fatigueAdjusted ? 'Second day in a row: 15,000 steps and no finisher today.' : f.advice}</p>}
+                {on && <p class="flag-advice">{adviceFor(f.id, f.advice)}</p>}
               </li>
             );
           })}
