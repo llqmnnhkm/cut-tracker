@@ -39,7 +39,12 @@ jobs:
           fi
           cd push-server
           npm ci
-          npx wrangler deploy 2>&1 | tee deploy.log
+          # A refused or expired token must not block the app: keep using the server already running.
+          if ! npx wrangler deploy 2>&1 | tee deploy.log; then
+            echo "::warning::The push server was not deployed, so the app uses the one already running. If the log shows an authentication error, renew CLOUDFLARE_API_TOKEN."
+            echo "VITE_PUSH_URL=https://cut-tracker-push.llqmnnhkm.workers.dev" >> "$GITHUB_ENV"
+            exit 0
+          fi
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::The push server deployed but no workers.dev address was found. Open Workers & Pages in the Cloudflare dashboard once to create one."
